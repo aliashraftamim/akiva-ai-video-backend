@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Source of truth for the data model. Keep project-docs/04-architecture/data-model.md in sync.
+// The datasource URL lives in prisma7.config.ts (Prisma 7).
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +8,74 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  @@map("admins")
+}
+
+enum BoxStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Box {
+  id         String    @id @default(cuid())
+  name       String    @db.VarChar(80)
+  slug       String    @unique
+  /// http/https only, validated in the API layer.
+  websiteUrl String
+  /// Relative to UPLOAD_DIR.
+  bannerPath String
+  status     BoxStatus @default(PENDING)
+  /// Incremented only for verified clicks (ADR-0004).
+  clickCount Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  clicks     Click[]
+
+  // Public ranked list: approved boxes by clicks, then newest.
+  @@index([status, clickCount(sort: Desc), createdAt(sort: Desc)])
+  @@map("boxes")
+}
+
+model Click {
+  id        String   @id @default(cuid())
+  boxId     String
+  box       Box      @relation(fields: [boxId], references: [id], onDelete: Cascade)
+  /// HMAC of the client IP with an env salt; the raw IP is never stored.
+  ipHash    String
+  /// Truncated in the API layer.
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  // 24h dedupe lookup.
+  @@index([boxId, ipHash, createdAt])
+  // Clicks-per-day stats.
+  @@index([createdAt])
+  @@map("clicks")
+}
+
+model Article {
+  id          String    @id @default(cuid())
+  title       String
+  /// Unique, generated from the title.
+  slug        String    @unique
+  /// Markdown.
+  content     String    @db.Text
+  excerpt     String?
+  sourceUrl   String?
+  /// null = draft.
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([publishedAt(sort: Desc)])
+  @@map("articles")
 }
