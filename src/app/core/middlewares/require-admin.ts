@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import "../types/express.js";
-import { AUTH_COOKIE, findAdminById, verifyAdminToken } from "../services/auth.service.js";
+import { AUTH_COOKIE, findAdminById, verifyAdminToken } from "../../modules/auth/auth.service.js";
 import { HttpError } from "./error-handler.js";
 
 /** Lets the request through only with a valid admin cookie; sets `req.admin`. */

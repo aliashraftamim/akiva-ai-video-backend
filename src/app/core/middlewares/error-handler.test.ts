@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
+import multer from "multer";
 import { z } from "zod";
-import { HttpError, errorHandler, notFound } from "./error-handler.js";
+import { HttpError, errorHandler, notFound, validationError } from "./error-handler.js";
 
 function mockResponse() {
   const res = { status: vi.fn(), json: vi.fn() };
@@ -23,15 +24,40 @@ describe("errorHandler", () => {
     expect(res.json).toHaveBeenCalledWith({ message: "Forbidden" });
   });
 
-  it("turns a ZodError into a 400 with the issues", () => {
+  // api-spec.yaml (Error.errors) and the frontend ApiError expect zod's flattened shape.
+  it("turns a ZodError into a 400 with flattened field errors", () => {
     const result = z.object({ name: z.string() }).safeParse({});
     const res = handle(result.error);
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({
       message: "Validation failed",
-      errors: expect.arrayContaining([expect.objectContaining({ path: ["name"] })]),
+      errors: { formErrors: [], fieldErrors: { name: [expect.any(String)] } },
     });
+  });
+
+  it("sends the field errors of a validationError in the same shape", () => {
+    const res = handle(validationError({ banner: ["Upload a banner image."] }));
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Validation failed",
+      errors: { formErrors: [], fieldErrors: { banner: ["Upload a banner image."] } },
+    });
+  });
+
+  it("maps multer's file size limit to 413", () => {
+    const res = handle(new multer.MulterError("LIMIT_FILE_SIZE", "banner"));
+
+    expect(res.status).toHaveBeenCalledWith(413);
+    expect(res.json).toHaveBeenCalledWith({ message: expect.stringMatching(/MB or smaller/) });
+  });
+
+  it("maps other multer errors to 400", () => {
+    const res = handle(new multer.MulterError("LIMIT_UNEXPECTED_FILE", "avatar"));
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ message: "Unexpected file field: avatar" });
   });
 
   it("treats unknown errors as 500", () => {

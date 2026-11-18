@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
-import { login, logout, me } from "../controllers/auth.controller.js";
-import { requireAdmin } from "../middlewares/require-admin.js";
+import { login, logout, me } from "./auth.controller.js";
+import { requireAdmin } from "../../core/middlewares/require-admin.js";
 
 /** Failed logins allowed per IP per window before 429 (successful logins do not count). */
 export const LOGIN_ATTEMPTS_PER_WINDOW = 5;

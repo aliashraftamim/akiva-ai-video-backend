@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import { describe, expect, it } from "vitest";
-import { env } from "../config/env.js";
+import { env } from "../../config/env.js";
 import { authCookieOptions, signAdminToken, tokenMaxAge, verifyAdminToken } from "./auth.service.js";
 
 const admin = { id: "admin-id", email: "admin@apvid.test" };

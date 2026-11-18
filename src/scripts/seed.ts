@@ -3,9 +3,9 @@
  * Dev: `npm run db:seed`. Production (after `npm run build`): `node dist/scripts/seed.js`.
  */
 import { ZodError, z } from "zod";
-import { env } from "../config/env.js";
-import { prisma } from "../lib/prisma.js";
-import { seedAdmin } from "../services/admin-seed.service.js";
+import { env } from "../app/config/env.js";
+import { prisma } from "../app/core/lib/prisma.js";
+import { seedAdmin } from "../app/modules/admin/admin.service.js";
 
 try {
   const result = await seedAdmin(prisma, { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD });

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
-import type { PrismaClient } from "../generated/prisma/client.js";
-import { adminSeedInputSchema, type AdminSeedInput } from "../validators/admin.validator.js";
+import type { PrismaClient } from "../../../generated/prisma/client.js";
+import { adminSeedInputSchema, type AdminSeedInput } from "./dto/admin.dto.js";
 
 export const BCRYPT_ROUNDS = 12;
 

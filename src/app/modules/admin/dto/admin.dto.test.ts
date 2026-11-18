@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminSeedInputSchema } from "./admin.validator.js";
+import { adminSeedInputSchema } from "./admin.dto.js";
 
 const validPassword = "correct-horse-battery";
 

@@ -7,8 +7,8 @@ import compression from "compression";
 import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import { env } from "./config/env.js";
-import { router } from "./routes/index.js";
-import { errorHandler, notFound } from "./middlewares/error-handler.js";
+import { router } from "./routes.js";
+import { errorHandler, notFound } from "./core/middlewares/error-handler.js";
 
 export const app = express();
 

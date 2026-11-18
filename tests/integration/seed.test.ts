@@ -3,8 +3,8 @@ import { createRequire } from "node:module";
 import bcrypt from "bcryptjs";
 import { ZodError } from "zod";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { prisma } from "../../src/lib/prisma.js";
-import { seedAdmin } from "../../src/services/admin-seed.service.js";
+import { prisma } from "../../src/app/core/lib/prisma.js";
+import { seedAdmin } from "../../src/app/modules/admin/admin.service.js";
 
 const email = "admin@apvid.test";
 const password = "first-password-123";

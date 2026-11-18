@@ -1,11 +1,11 @@
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { app } from "../../src/app.js";
-import { env } from "../../src/config/env.js";
-import { prisma } from "../../src/lib/prisma.js";
-import { LOGIN_ATTEMPTS_PER_WINDOW } from "../../src/routes/auth.routes.js";
-import { seedAdmin } from "../../src/services/admin-seed.service.js";
+import { app } from "../../src/app/app.js";
+import { env } from "../../src/app/config/env.js";
+import { prisma } from "../../src/app/core/lib/prisma.js";
+import { LOGIN_ATTEMPTS_PER_WINDOW } from "../../src/app/modules/auth/auth.module.js";
+import { seedAdmin } from "../../src/app/modules/admin/admin.service.js";
 
 const email = "admin@apvid.test";
 const password = "correct-password-123";

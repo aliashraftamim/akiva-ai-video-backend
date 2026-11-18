@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginSchema } from "./auth.validator.js";
+import { loginSchema } from "./auth.dto.js";
 
 describe("loginSchema", () => {
   it("normalizes the email", () => {

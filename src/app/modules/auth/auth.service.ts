@@ -1,9 +1,9 @@
 import bcrypt from "bcryptjs";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import type { CookieOptions } from "express";
-import { env } from "../config/env.js";
-import { prisma } from "../lib/prisma.js";
-import { BCRYPT_ROUNDS } from "./admin-seed.service.js";
+import { env } from "../../config/env.js";
+import { prisma } from "../../core/lib/prisma.js";
+import { BCRYPT_ROUNDS } from "../admin/admin.service.js";
 
 /** Name of the httpOnly cookie that carries the admin JWT (ADR-0003). */
 export const AUTH_COOKIE = "apvid_token";

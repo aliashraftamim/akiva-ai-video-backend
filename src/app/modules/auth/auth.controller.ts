@@ -1,14 +1,8 @@
 import type { RequestHandler } from "express";
-import "../types/express.js";
-import { HttpError } from "../middlewares/error-handler.js";
-import {
-  AUTH_COOKIE,
-  authCookieOptions,
-  authenticateAdmin,
-  signAdminToken,
-  tokenMaxAge,
-} from "../services/auth.service.js";
-import { loginSchema } from "../validators/auth.validator.js";
+import "../../core/types/express.js";
+import { HttpError } from "../../core/middlewares/error-handler.js";
+import { AUTH_COOKIE, authCookieOptions, authenticateAdmin, signAdminToken, tokenMaxAge } from "./auth.service.js";
+import { loginSchema } from "./dto/auth.dto.js";
 
 export const login: RequestHandler = async (req, res) => {
   const { email, password } = loginSchema.parse(req.body);

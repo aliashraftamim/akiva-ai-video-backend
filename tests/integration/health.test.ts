@@ -1,7 +1,7 @@
 import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
-import { app } from "../../src/app.js";
-import { prisma } from "../../src/lib/prisma.js";
+import { app } from "../../src/app/app.js";
+import { prisma } from "../../src/app/core/lib/prisma.js";
 
 afterAll(async () => {
   await prisma.$disconnect();

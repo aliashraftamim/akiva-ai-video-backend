@@ -1,6 +1,6 @@
-import { app } from "./app.js";
-import { env } from "./config/env.js";
-import { prisma } from "./lib/prisma.js";
+import { app } from "./app/app.js";
+import { env } from "./app/config/env.js";
+import { prisma } from "./app/core/lib/prisma.js";
 
 const server = app.listen(env.PORT, () => {
   console.log(`API running on http://localhost:${env.PORT}`);

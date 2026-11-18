@@ -1,4 +1,4 @@
-import type { AuthAdmin } from "../services/auth.service.js";
+import type { AuthAdmin } from "../../modules/auth/auth.service.js";
 
 declare module "express-serve-static-core" {
   interface Request {
