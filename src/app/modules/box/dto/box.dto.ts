@@ -3,17 +3,19 @@ import { z } from "zod";
 export const DEFAULT_PAGE_SIZE = 24;
 export const MAX_PAGE_SIZE = 50;
 
+/** Free-text search; a blank search means "no filter". */
+const searchQuery = z
+  .string()
+  .trim()
+  .max(100)
+  .optional()
+  .transform((value) => value || undefined);
+
 /** Query of GET /api/boxes. */
 export const listBoxesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
-  // A blank search means "no filter".
-  q: z
-    .string()
-    .trim()
-    .max(100)
-    .optional()
-    .transform((value) => value || undefined),
+  q: searchQuery,
 });
 
 export type ListBoxesQuery = z.infer<typeof listBoxesQuerySchema>;
@@ -21,22 +23,58 @@ export type ListBoxesQuery = z.infer<typeof listBoxesQuerySchema>;
 export const BOX_NAME_MAX = 80;
 export const WEBSITE_URL_MAX = 2048;
 
+const boxName = z
+  .string()
+  .trim()
+  .min(1, "Enter a name.")
+  .max(BOX_NAME_MAX, `Keep the name under ${BOX_NAME_MAX} characters.`);
+
+const websiteUrl = z
+  .string()
+  .trim()
+  .max(WEBSITE_URL_MAX, "The link is too long.")
+  .pipe(
+    z.url({
+      protocol: /^https?$/,
+      hostname: z.regexes.domain,
+      error: "Enter a full link starting with https://",
+    }),
+  );
+
 /** Text fields of POST /api/boxes (multipart); the banner file is checked separately. */
 export const submitBoxSchema = z.object({
-  name: z.string().trim().min(1, "Enter a name.").max(BOX_NAME_MAX, `Keep the name under ${BOX_NAME_MAX} characters.`),
-  websiteUrl: z
-    .string()
-    .trim()
-    .max(WEBSITE_URL_MAX, "The link is too long.")
-    .pipe(
-      z.url({
-        protocol: /^https?$/,
-        hostname: z.regexes.domain,
-        error: "Enter a full link starting with https://",
-      }),
-    ),
+  name: boxName,
+  websiteUrl,
   /** Honeypot: hidden from people, so a real visitor leaves it empty. */
   website: z.string().optional(),
 });
 
 export type SubmitBoxInput = z.infer<typeof submitBoxSchema>;
+
+export const boxStatusSchema = z.enum(["PENDING", "APPROVED", "REJECTED"]);
+
+/** Query of GET /api/admin/boxes; no status means every box, `q` matches name or link. */
+export const listAdminBoxesQuerySchema = z.object({
+  status: boxStatusSchema.optional(),
+  q: searchQuery,
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+});
+
+export type ListAdminBoxesQuery = z.infer<typeof listAdminBoxesQuerySchema>;
+
+/**
+ * Body of PATCH /api/admin/boxes/:id. Same rules as a submission for name and link;
+ * unknown keys (e.g. clickCount, slug) are rejected so they cannot be set by accident.
+ */
+export const updateBoxSchema = z
+  .strictObject({
+    status: boxStatusSchema.optional(),
+    name: boxName.optional(),
+    websiteUrl: websiteUrl.optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    error: "Send at least one of status, name or websiteUrl.",
+  });
+
+export type UpdateBoxInput = z.infer<typeof updateBoxSchema>;

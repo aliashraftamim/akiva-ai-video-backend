@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { uploadBanner } from "../../core/middlewares/upload-banner.js";
-import { listBoxes, submitBox } from "./box.controller.js";
+import { deleteBoxForAdmin, listBoxes, listBoxesForAdmin, submitBox, updateBoxForAdmin } from "./box.controller.js";
 
 /** Accepted submissions per IP per window before 429 (rejected ones do not count). */
 export const SUBMISSIONS_PER_WINDOW = 5;
@@ -21,3 +21,10 @@ export const boxRouter = Router();
 
 boxRouter.get("/", listBoxes);
 boxRouter.post("/", submitLimiter, uploadBanner, submitBox);
+
+/** Moderation routes; mounted at /api/admin/boxes, so requireAdmin already ran. */
+export const adminBoxRouter = Router();
+
+adminBoxRouter.get("/", listBoxesForAdmin);
+adminBoxRouter.patch("/:id", updateBoxForAdmin);
+adminBoxRouter.delete("/:id", deleteBoxForAdmin);

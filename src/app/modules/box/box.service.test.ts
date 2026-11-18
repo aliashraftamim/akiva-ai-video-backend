@@ -1,12 +1,16 @@
+import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import { env } from "../../config/env.js";
 import { HttpError } from "../../core/middlewares/error-handler.js";
 import {
   BANNER_HEIGHT,
   BANNER_WIDTH,
+  bannerFilePath,
   bannerUrl,
   escapeLike,
   processBanner,
+  toAdminBox,
   toPublicBox,
   toSlug,
 } from "./box.service.js";
@@ -74,6 +78,48 @@ describe("bannerUrl", () => {
     ["banners\\a.webp", "/uploads/banners/a.webp"],
   ])("maps %s to %s", (input, expected) => {
     expect(bannerUrl(input)).toBe(expected);
+  });
+});
+
+describe("bannerFilePath", () => {
+  const root = path.resolve(env.UPLOAD_DIR);
+
+  it("resolves a stored banner inside UPLOAD_DIR", () => {
+    expect(bannerFilePath("banners/a.webp")).toBe(path.join(root, "banners", "a.webp"));
+  });
+
+  it.each([["../secret.txt"], ["banners/../../x"], [path.resolve(root, "..", "x.webp")], [""], ["."]])(
+    "refuses %j, which is not a file inside UPLOAD_DIR",
+    (bannerPath) => {
+      expect(bannerFilePath(bannerPath)).toBeNull();
+    },
+  );
+});
+
+describe("toAdminBox", () => {
+  it("adds the moderation fields to the public shape", () => {
+    const createdAt = new Date("2026-11-01T10:00:00Z");
+    const box = {
+      id: "b1",
+      name: "Sora",
+      slug: "sora",
+      bannerPath: "banners/sora.webp",
+      clickCount: 7,
+      websiteUrl: "https://example.com",
+      status: "PENDING" as const,
+      createdAt,
+    };
+
+    expect(toAdminBox(box)).toEqual({
+      id: "b1",
+      name: "Sora",
+      slug: "sora",
+      bannerUrl: "/uploads/banners/sora.webp",
+      clickCount: 7,
+      websiteUrl: "https://example.com",
+      status: "PENDING",
+      createdAt,
+    });
   });
 });
 

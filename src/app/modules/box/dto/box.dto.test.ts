@@ -1,5 +1,66 @@
 import { describe, expect, it } from "vitest";
-import { BOX_NAME_MAX, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, listBoxesQuerySchema, submitBoxSchema } from "./box.dto.js";
+import {
+  BOX_NAME_MAX,
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  listAdminBoxesQuerySchema,
+  listBoxesQuerySchema,
+  submitBoxSchema,
+  updateBoxSchema,
+} from "./box.dto.js";
+
+describe("updateBoxSchema", () => {
+  it.each([
+    [{ status: "APPROVED" }, { status: "APPROVED" }],
+    [{ name: "  Renamed " }, { name: "Renamed" }],
+    [{ websiteUrl: " https://example.com/new " }, { websiteUrl: "https://example.com/new" }],
+    [
+      { status: "REJECTED", name: "A", websiteUrl: "http://example.com" },
+      { status: "REJECTED", name: "A", websiteUrl: "http://example.com" },
+    ],
+  ])("accepts %o", (body, expected) => {
+    expect(updateBoxSchema.parse(body)).toEqual(expected);
+  });
+
+  it.each([
+    [{}],
+    [{ status: "approved" }],
+    [{ status: "DELETED" }],
+    [{ name: "   " }],
+    [{ name: "x".repeat(BOX_NAME_MAX + 1) }],
+    [{ websiteUrl: "javascript:alert(1)" }],
+    [{ websiteUrl: "example.com" }],
+    [{ clickCount: 999 }],
+    [{ status: "APPROVED", slug: "taken" }],
+  ])("rejects %o", (body) => {
+    expect(updateBoxSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("listAdminBoxesQuerySchema", () => {
+  it("lists every status by default", () => {
+    expect(listAdminBoxesQuerySchema.parse({})).toEqual({ page: 1, pageSize: DEFAULT_PAGE_SIZE });
+  });
+
+  it("filters by a status", () => {
+    expect(listAdminBoxesQuerySchema.parse({ status: "PENDING", page: "2" })).toMatchObject({
+      status: "PENDING",
+      page: 2,
+    });
+  });
+
+  it("trims the search and drops a blank one", () => {
+    expect(listAdminBoxesQuerySchema.parse({ q: "  alpha " }).q).toBe("alpha");
+    expect(listAdminBoxesQuerySchema.parse({ q: "   " }).q).toBeUndefined();
+  });
+
+  it.each([{ status: "pending" }, { status: "ALL" }, { pageSize: String(MAX_PAGE_SIZE + 1) }, { q: "x".repeat(101) }])(
+    "rejects %o",
+    (query) => {
+      expect(listAdminBoxesQuerySchema.safeParse(query).success).toBe(false);
+    },
+  );
+});
 
 describe("submitBoxSchema", () => {
   it("accepts a valid submission and trims the fields", () => {

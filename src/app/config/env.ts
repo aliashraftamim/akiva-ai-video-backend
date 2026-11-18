@@ -18,6 +18,8 @@ const envSchema = z.object({
     ),
   UPLOAD_DIR: z.string().default("uploads"),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(5),
+  // HMAC key for click IP hashes (ADR-0004); changing it starts a fresh 24h dedupe window.
+  CLICK_IP_SALT: z.string().min(32),
   // Only read by the seed script (`npm run db:seed`), which validates them itself.
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD: z.string().optional(),

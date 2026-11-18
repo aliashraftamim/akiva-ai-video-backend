@@ -174,7 +174,7 @@ describe("/api/admin/*", () => {
     const agent = request.agent(app);
     await agent.post("/api/auth/login").set("X-Forwarded-For", nextIp()).send({ email, password }).expect(200);
 
-    // No admin routes exist yet (T8–T10), so passing the guard ends in the 404 handler.
+    // An unknown admin route still ends in the 404 handler once the guard lets the admin through.
     expect((await agent.get("/api/admin/does-not-exist")).status).toBe(404);
   });
 });
