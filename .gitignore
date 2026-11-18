@@ -6,3 +6,5 @@ dist
 /src/generated/prisma
 /uploads/*
 !/uploads/.gitkeep
+.env.test
+/uploads-test
