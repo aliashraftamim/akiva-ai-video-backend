@@ -42,7 +42,7 @@ let loginIp = 0;
 const loggedIn = async () => {
   const agent = request.agent(app);
   await agent
-    .post("/api/auth/login")
+    .post("/api/v1/auth/login")
     .set("X-Forwarded-For", `198.51.100.${++loginIp}`)
     .send({ email, password })
     .expect(200);
@@ -89,22 +89,22 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("GET /api/admin/stats", () => {
+describe("GET /api/v1/admin/stats", () => {
   it("returns 401 without the admin cookie", async () => {
-    const res = await request(app).get("/api/admin/stats");
+    const res = await request(app).get("/api/v1/admin/stats");
 
     expect(res.status).toBe(401);
     expect(res.body.message).toBe("Not logged in");
   });
 
   it("returns 401 for an invalid token", async () => {
-    const res = await request(app).get("/api/admin/stats").set("Cookie", "apvid_token=not-a-jwt");
+    const res = await request(app).get("/api/v1/admin/stats").set("Cookie", "apvid_token=not-a-jwt");
 
     expect(res.status).toBe(401);
   });
 
   it("returns totals that match the fixtures", async () => {
-    const res = await (await loggedIn()).get("/api/admin/stats");
+    const res = await (await loggedIn()).get("/api/v1/admin/stats");
 
     expect(res.status).toBe(200);
     expect(res.body.totals).toEqual({
@@ -117,7 +117,7 @@ describe("GET /api/admin/stats", () => {
   });
 
   it("returns the top approved boxes as PublicBox, ranked by clicks", async () => {
-    const res = await (await loggedIn()).get("/api/admin/stats");
+    const res = await (await loggedIn()).get("/api/v1/admin/stats");
     const topBoxes = res.body.topBoxes as { name: string; clickCount: number; bannerUrl: string }[];
 
     expect(topBoxes).toHaveLength(TOP_BOXES_LIMIT);
@@ -129,7 +129,7 @@ describe("GET /api/admin/stats", () => {
   });
 
   it("returns clicks per UTC day for the last 30 days, zero-filled", async () => {
-    const res = await (await loggedIn()).get("/api/admin/stats");
+    const res = await (await loggedIn()).get("/api/v1/admin/stats");
     const days = res.body.clicksPerDay as { date: string; count: number }[];
     const day = (offset: number) => daysAgo(offset).toISOString().slice(0, 10);
 

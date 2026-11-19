@@ -17,7 +17,7 @@ router.use("/boxes", boxRouter);
 router.use("/go", clickRouter);
 router.use("/articles", articleRouter);
 
-// Every /api/admin/* route needs the admin cookie (ADR-0003).
+// Every /api/v1/admin/* route needs the admin cookie (ADR-0003).
 export const adminRouter = Router();
 router.use("/admin", requireAdmin, adminRouter);
 

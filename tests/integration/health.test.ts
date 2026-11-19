@@ -7,9 +7,9 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("GET /api/health", () => {
+describe("GET /api/v1/health", () => {
   it("returns ok with the process uptime", async () => {
-    const res = await request(app).get("/api/health");
+    const res = await request(app).get("/api/v1/health");
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ok", uptime: expect.any(Number) });
@@ -24,9 +24,9 @@ describe("GET /api/health", () => {
 
 describe("unknown routes", () => {
   it("returns 404 with a JSON message", async () => {
-    const res = await request(app).get("/api/does-not-exist");
+    const res = await request(app).get("/api/v1/does-not-exist");
 
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({ message: "Route not found: GET /api/does-not-exist" });
+    expect(res.body).toEqual({ message: "Route not found: GET /api/v1/does-not-exist" });
   });
 });

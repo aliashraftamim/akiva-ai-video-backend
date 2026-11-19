@@ -1,15 +1,34 @@
 import jwt from "jsonwebtoken";
 import { describe, expect, it } from "vitest";
 import { env } from "../../config/env.js";
-import { authCookieOptions, signAdminToken, tokenMaxAge, verifyAdminToken } from "./auth.service.js";
+import {
+  authCookieOptions,
+  hashResetToken,
+  resetPasswordUrl,
+  signAdminToken,
+  tokenMaxAge,
+  verifyAdminToken,
+} from "./auth.service.js";
 
-const admin = { id: "admin-id", email: "admin@apvid.test" };
+const admin = { id: "admin-id", email: "admin@apvid.test", sessionVersion: 3 };
 
 describe("signAdminToken / verifyAdminToken", () => {
-  it("round-trips the admin id and email", () => {
+  it("round-trips the admin id, email and session version", () => {
     const token = signAdminToken(admin);
 
-    expect(verifyAdminToken(token)).toEqual({ sub: admin.id, email: admin.email });
+    expect(verifyAdminToken(token)).toEqual({ sub: admin.id, email: admin.email, ver: 3 });
+  });
+
+  it("treats a token without a session version as version 0", () => {
+    const legacy = jwt.sign({ sub: admin.id, email: admin.email }, env.JWT_SECRET, { expiresIn: "1h" });
+
+    expect(verifyAdminToken(legacy)).toEqual({ sub: admin.id, email: admin.email, ver: 0 });
+  });
+
+  it("rejects a token whose session version is not a number", () => {
+    const odd = jwt.sign({ sub: admin.id, email: admin.email, ver: "1" }, env.JWT_SECRET, { expiresIn: "1h" });
+
+    expect(verifyAdminToken(odd)).toBeNull();
   });
 
   it("rejects a token signed with another secret", () => {
@@ -52,6 +71,22 @@ describe("tokenMaxAge", () => {
     expect(tokenMaxAge(jwt.sign({ sub: admin.id }, env.JWT_SECRET, { noTimestamp: true }))).toBe(0);
     expect(tokenMaxAge(jwt.sign({ sub: admin.id, exp: 1 }, env.JWT_SECRET))).toBe(0);
     expect(tokenMaxAge("not-a-jwt")).toBe(0);
+  });
+});
+
+describe("hashResetToken", () => {
+  it("is a stable SHA-256 hex digest that differs from the token", () => {
+    const hash = hashResetToken("token-a");
+
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashResetToken("token-a")).toBe(hash);
+    expect(hashResetToken("token-b")).not.toBe(hash);
+  });
+});
+
+describe("resetPasswordUrl", () => {
+  it("points at the frontend reset page with the token in the query", () => {
+    expect(resetPasswordUrl("abc_-1")).toBe(`${env.APP_URL}/admin/reset-password?token=abc_-1`);
   });
 });
 

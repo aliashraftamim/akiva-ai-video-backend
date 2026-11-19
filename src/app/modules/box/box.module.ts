@@ -22,7 +22,7 @@ export const boxRouter = Router();
 boxRouter.get("/", listBoxes);
 boxRouter.post("/", submitLimiter, uploadBanner, submitBox);
 
-/** Moderation routes; mounted at /api/admin/boxes, so requireAdmin already ran. */
+/** Moderation routes; mounted at /api/v1/admin/boxes, so requireAdmin already ran. */
 export const adminBoxRouter = Router();
 
 adminBoxRouter.get("/", listBoxesForAdmin);

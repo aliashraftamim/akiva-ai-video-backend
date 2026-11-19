@@ -11,7 +11,7 @@ const searchQuery = z
   .optional()
   .transform((value) => value || undefined);
 
-/** Query of GET /api/boxes. */
+/** Query of GET /api/v1/boxes. */
 export const listBoxesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
@@ -41,7 +41,7 @@ const websiteUrl = z
     }),
   );
 
-/** Text fields of POST /api/boxes (multipart); the banner file is checked separately. */
+/** Text fields of POST /api/v1/boxes (multipart); the banner file is checked separately. */
 export const submitBoxSchema = z.object({
   name: boxName,
   websiteUrl,
@@ -53,7 +53,7 @@ export type SubmitBoxInput = z.infer<typeof submitBoxSchema>;
 
 export const boxStatusSchema = z.enum(["PENDING", "APPROVED", "REJECTED"]);
 
-/** Query of GET /api/admin/boxes; no status means every box, `q` matches name or link. */
+/** Query of GET /api/v1/admin/boxes; no status means every box, `q` matches name or link. */
 export const listAdminBoxesQuerySchema = z.object({
   status: boxStatusSchema.optional(),
   q: searchQuery,
@@ -64,7 +64,7 @@ export const listAdminBoxesQuerySchema = z.object({
 export type ListAdminBoxesQuery = z.infer<typeof listAdminBoxesQuerySchema>;
 
 /**
- * Body of PATCH /api/admin/boxes/:id. Same rules as a submission for name and link;
+ * Body of PATCH /api/v1/admin/boxes/:id. Same rules as a submission for name and link;
  * unknown keys (e.g. clickCount, slug) are rejected so they cannot be set by accident.
  */
 export const updateBoxSchema = z

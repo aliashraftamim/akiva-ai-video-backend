@@ -23,10 +23,13 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 if (env.NODE_ENV !== "test") app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
 
-app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-8", legacyHeaders: false }));
+app.use(
+  "/api/v1",
+  rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-8", legacyHeaders: false }),
+);
 
 app.use("/uploads", express.static(path.resolve(env.UPLOAD_DIR), { maxAge: "30d" }));
-app.use("/api", router);
+app.use("/api/v1", router);
 
 app.use(notFound);
 app.use(errorHandler);

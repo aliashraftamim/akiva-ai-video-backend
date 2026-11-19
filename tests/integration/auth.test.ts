@@ -16,7 +16,7 @@ let ipCounter = 0;
 const nextIp = () => `203.0.113.${++ipCounter}`;
 
 const login = (body: object, ip = nextIp()) =>
-  request(app).post("/api/auth/login").set("X-Forwarded-For", ip).send(body);
+  request(app).post("/api/v1/auth/login").set("X-Forwarded-For", ip).send(body);
 
 const cookieHeader = (res: request.Response): string[] => {
   const header = res.headers["set-cookie"];
@@ -38,7 +38,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("POST /api/auth/login", () => {
+describe("POST /api/v1/auth/login", () => {
   it("sets an httpOnly apvid_token cookie and returns the admin", async () => {
     const res = await login({ email: "ADMIN@apvid.test", password });
 
@@ -97,19 +97,19 @@ describe("POST /api/auth/login", () => {
   }, 30_000);
 });
 
-describe("GET /api/auth/me", () => {
+describe("GET /api/v1/auth/me", () => {
   it("returns the admin for a valid cookie", async () => {
     const agent = request.agent(app);
-    await agent.post("/api/auth/login").set("X-Forwarded-For", nextIp()).send({ email, password }).expect(200);
+    await agent.post("/api/v1/auth/login").set("X-Forwarded-For", nextIp()).send({ email, password }).expect(200);
 
-    const res = await agent.get("/api/auth/me");
+    const res = await agent.get("/api/v1/auth/me");
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ id: adminId, email });
   });
 
   it("returns 401 without a cookie", async () => {
-    const res = await request(app).get("/api/auth/me");
+    const res = await request(app).get("/api/v1/auth/me");
 
     expect(res.status).toBe(401);
     expect(res.body).toEqual({ message: "Not logged in" });
@@ -118,7 +118,7 @@ describe("GET /api/auth/me", () => {
   it("returns 401 for an expired token", async () => {
     const expired = jwt.sign({ sub: adminId, email, exp: Math.floor(Date.now() / 1000) - 60 }, env.JWT_SECRET);
 
-    const res = await request(app).get("/api/auth/me").set("Cookie", `apvid_token=${expired}`);
+    const res = await request(app).get("/api/v1/auth/me").set("Cookie", `apvid_token=${expired}`);
 
     expect(res.status).toBe(401);
   });
@@ -126,13 +126,13 @@ describe("GET /api/auth/me", () => {
   it("returns 401 for a token signed with another secret", async () => {
     const forged = jwt.sign({ sub: adminId, email }, "attacker-secret-123456", { expiresIn: "1h" });
 
-    const res = await request(app).get("/api/auth/me").set("Cookie", `apvid_token=${forged}`);
+    const res = await request(app).get("/api/v1/auth/me").set("Cookie", `apvid_token=${forged}`);
 
     expect(res.status).toBe(401);
   });
 
   it("returns 401 for a malformed token", async () => {
-    const res = await request(app).get("/api/auth/me").set("Cookie", "apvid_token=garbage");
+    const res = await request(app).get("/api/v1/auth/me").set("Cookie", "apvid_token=garbage");
 
     expect(res.status).toBe(401);
   });
@@ -140,41 +140,41 @@ describe("GET /api/auth/me", () => {
   it("returns 401 when the admin behind a valid token no longer exists", async () => {
     const orphan = jwt.sign({ sub: "deleted-admin-id", email }, env.JWT_SECRET, { expiresIn: "1h" });
 
-    const res = await request(app).get("/api/auth/me").set("Cookie", `apvid_token=${orphan}`);
+    const res = await request(app).get("/api/v1/auth/me").set("Cookie", `apvid_token=${orphan}`);
 
     expect(res.status).toBe(401);
   });
 });
 
-describe("POST /api/auth/logout", () => {
+describe("POST /api/v1/auth/logout", () => {
   it("clears the cookie so /me returns 401 again", async () => {
     const agent = request.agent(app);
-    await agent.post("/api/auth/login").set("X-Forwarded-For", nextIp()).send({ email, password }).expect(200);
+    await agent.post("/api/v1/auth/login").set("X-Forwarded-For", nextIp()).send({ email, password }).expect(200);
 
-    const res = await agent.post("/api/auth/logout");
+    const res = await agent.post("/api/v1/auth/logout");
 
     expect(res.status).toBe(204);
     expect(tokenCookie(res)).toMatch(/apvid_token=;/);
-    expect((await agent.get("/api/auth/me")).status).toBe(401);
+    expect((await agent.get("/api/v1/auth/me")).status).toBe(401);
   });
 
   it("succeeds even when not logged in", async () => {
-    expect((await request(app).post("/api/auth/logout")).status).toBe(204);
+    expect((await request(app).post("/api/v1/auth/logout")).status).toBe(204);
   });
 });
 
-describe("/api/admin/*", () => {
+describe("/api/v1/admin/*", () => {
   it("returns 401 without the admin cookie", async () => {
-    const res = await request(app).get("/api/admin/boxes");
+    const res = await request(app).get("/api/v1/admin/boxes");
 
     expect(res.status).toBe(401);
   });
 
   it("lets a logged-in admin through to the route handlers", async () => {
     const agent = request.agent(app);
-    await agent.post("/api/auth/login").set("X-Forwarded-For", nextIp()).send({ email, password }).expect(200);
+    await agent.post("/api/v1/auth/login").set("X-Forwarded-For", nextIp()).send({ email, password }).expect(200);
 
     // An unknown admin route still ends in the 404 handler once the guard lets the admin through.
-    expect((await agent.get("/api/admin/does-not-exist")).status).toBe(404);
+    expect((await agent.get("/api/v1/admin/does-not-exist")).status).toBe(404);
   });
 });

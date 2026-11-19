@@ -13,7 +13,7 @@ export const articleRouter = Router();
 articleRouter.get("/", listArticles);
 articleRouter.get("/:slug", getArticle);
 
-/** Article management; mounted at /api/admin/articles, so requireAdmin already ran. */
+/** Article management; mounted at /api/v1/admin/articles, so requireAdmin already ran. */
 export const adminArticleRouter = Router();
 
 adminArticleRouter.get("/", listArticlesForAdmin);

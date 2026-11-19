@@ -23,7 +23,7 @@ type Fields = { name?: string; websiteUrl?: string; website?: string };
 type File = { buffer: Buffer; filename: string; contentType: string } | null;
 
 function submit(fields: Fields = {}, file?: File, ip = nextIp()) {
-  const req = request(app).post("/api/boxes").set("X-Forwarded-For", ip);
+  const req = request(app).post("/api/v1/boxes").set("X-Forwarded-For", ip);
   const values = { name: "Frameforge", websiteUrl: "https://frameforge.ai", ...fields };
   for (const [key, value] of Object.entries(values)) if (value !== undefined) req.field(key, value);
   const banner = file === undefined ? { buffer: png, filename: "banner.png", contentType: "image/png" } : file;
@@ -50,7 +50,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("POST /api/boxes", () => {
+describe("POST /api/v1/boxes", () => {
   it("saves a valid submission as PENDING with a 1280x720 WebP banner", async () => {
     const res = await submit({ name: "  Frameforge AI ", websiteUrl: "https://frameforge.ai/tools" });
 
@@ -72,7 +72,7 @@ describe("POST /api/boxes", () => {
 
   it("does not show the submission in the public list", async () => {
     await submit();
-    const res = await request(app).get("/api/boxes");
+    const res = await request(app).get("/api/v1/boxes");
 
     expect(res.body.total).toBe(0);
   });
@@ -137,7 +137,7 @@ describe("POST /api/boxes", () => {
 
   it("returns 400 for a file in an unexpected field", async () => {
     const res = await request(app)
-      .post("/api/boxes")
+      .post("/api/v1/boxes")
       .set("X-Forwarded-For", nextIp())
       .field("name", "Frameforge")
       .field("websiteUrl", "https://frameforge.ai")

@@ -19,7 +19,7 @@ export const getArticle: RequestHandler<{ slug: string }> = async (req, res) => 
   res.json(await getPublishedArticle(req.params.slug));
 };
 
-// Admin (mounted under /api/admin/articles, behind requireAdmin).
+// Admin (mounted under /api/v1/admin/articles, behind requireAdmin).
 
 export const listArticlesForAdmin: RequestHandler = async (_req, res) => {
   res.json(await listAllArticles());

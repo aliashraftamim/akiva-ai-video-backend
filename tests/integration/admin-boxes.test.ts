@@ -43,7 +43,7 @@ beforeAll(async () => {
   await prisma.admin.deleteMany();
   await seedAdmin(prisma, { email, password });
   agent = request.agent(app);
-  await agent.post("/api/auth/login").set("X-Forwarded-For", "192.0.2.10").send({ email, password }).expect(200);
+  await agent.post("/api/v1/auth/login").set("X-Forwarded-For", "192.0.2.10").send({ email, password }).expect(200);
 });
 
 beforeEach(async () => {
@@ -60,9 +60,9 @@ afterAll(async () => {
 
 describe("without the admin cookie", () => {
   it.each([
-    ["GET", "/api/admin/boxes"],
-    ["PATCH", "/api/admin/boxes/any-id"],
-    ["DELETE", "/api/admin/boxes/any-id"],
+    ["GET", "/api/v1/admin/boxes"],
+    ["PATCH", "/api/v1/admin/boxes/any-id"],
+    ["DELETE", "/api/v1/admin/boxes/any-id"],
   ])("%s %s returns 401 and changes nothing", async (method, url) => {
     const box = await makeBox("PENDING");
 
@@ -75,13 +75,13 @@ describe("without the admin cookie", () => {
   });
 });
 
-describe("GET /api/admin/boxes", () => {
+describe("GET /api/v1/admin/boxes", () => {
   it("lists boxes of every status, newest first, with moderation fields", async () => {
     const old = await makeBox("APPROVED", { createdAt: new Date("2026-01-01T00:00:00Z") });
     const pending = await makeBox("PENDING", { createdAt: new Date("2026-03-01T00:00:00Z") });
     const rejected = await makeBox("REJECTED", { createdAt: new Date("2026-02-01T00:00:00Z") });
 
-    const res = await agent.get("/api/admin/boxes");
+    const res = await agent.get("/api/v1/admin/boxes");
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
@@ -108,7 +108,7 @@ describe("GET /api/admin/boxes", () => {
     await makeBox("APPROVED");
     await makeBox("REJECTED");
 
-    const res = await agent.get("/api/admin/boxes").query({ status: "PENDING" });
+    const res = await agent.get("/api/v1/admin/boxes").query({ status: "PENDING" });
 
     expect(res.body.total).toBe(1);
     expect(res.body.items).toEqual([expect.objectContaining({ id: pending.id, status: "PENDING" })]);
@@ -123,20 +123,20 @@ describe("GET /api/admin/boxes", () => {
     await prisma.box.update({ where: { id: byLink.id }, data: { websiteUrl: "https://frameforge.ai" } });
     await makeBox("PENDING", { file: false });
 
-    const res = await agent.get("/api/admin/boxes").query({ q: "FRAMEFORGE" });
+    const res = await agent.get("/api/v1/admin/boxes").query({ q: "FRAMEFORGE" });
 
     expect(res.body.total).toBe(2);
     expect(res.body.items.map((b: { id: string }) => b.id).sort()).toEqual([byName.id, byLink.id].sort());
     expect(res.body.counts).toEqual({ PENDING: 1, APPROVED: 1, REJECTED: 0 });
 
-    const pendingOnly = await agent.get("/api/admin/boxes").query({ q: "frameforge", status: "PENDING" });
+    const pendingOnly = await agent.get("/api/v1/admin/boxes").query({ q: "frameforge", status: "PENDING" });
     expect(pendingOnly.body.items.map((b: { id: string }) => b.id)).toEqual([byName.id]);
   });
 
   it("matches % and _ literally in a search", async () => {
     await makeBox("PENDING", { file: false });
 
-    const res = await agent.get("/api/admin/boxes").query({ q: "%" });
+    const res = await agent.get("/api/v1/admin/boxes").query({ q: "%" });
 
     expect(res.body.total).toBe(0);
     expect(res.body.counts).toEqual({ PENDING: 0, APPROVED: 0, REJECTED: 0 });
@@ -145,7 +145,7 @@ describe("GET /api/admin/boxes", () => {
   it("paginates", async () => {
     for (let i = 0; i < 3; i++) await makeBox("PENDING", { file: false });
 
-    const res = await agent.get("/api/admin/boxes").query({ page: 2, pageSize: 2 });
+    const res = await agent.get("/api/v1/admin/boxes").query({ page: 2, pageSize: 2 });
 
     expect(res.body).toMatchObject({ page: 2, pageSize: 2, total: 3 });
     expect(res.body.items).toHaveLength(1);
@@ -154,7 +154,7 @@ describe("GET /api/admin/boxes", () => {
   it.each([{ status: "pending" }, { page: "0" }, { pageSize: "51" }, { q: "x".repeat(101) }])(
     "returns 400 for %o",
     async (query) => {
-      const res = await agent.get("/api/admin/boxes").query(query);
+      const res = await agent.get("/api/v1/admin/boxes").query(query);
 
       expect(res.status).toBe(400);
       expect(res.body.message).toBe("Validation failed");
@@ -162,25 +162,25 @@ describe("GET /api/admin/boxes", () => {
   );
 });
 
-describe("PATCH /api/admin/boxes/:id", () => {
+describe("PATCH /api/v1/admin/boxes/:id", () => {
   it("approves a pending box, which then shows in the public list", async () => {
     const box = await makeBox("PENDING");
 
-    const res = await agent.patch(`/api/admin/boxes/${box.id}`).send({ status: "APPROVED" });
+    const res = await agent.patch(`/api/v1/admin/boxes/${box.id}`).send({ status: "APPROVED" });
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: box.id, status: "APPROVED" });
-    const publicList = await request(app).get("/api/boxes");
+    const publicList = await request(app).get("/api/v1/boxes");
     expect(publicList.body.items.map((b: { id: string }) => b.id)).toEqual([box.id]);
   });
 
   it("rejects an approved box, which then leaves the public list", async () => {
     const box = await makeBox("APPROVED");
 
-    const res = await agent.patch(`/api/admin/boxes/${box.id}`).send({ status: "REJECTED" });
+    const res = await agent.patch(`/api/v1/admin/boxes/${box.id}`).send({ status: "REJECTED" });
 
     expect(res.body.status).toBe("REJECTED");
-    expect((await request(app).get("/api/boxes")).body.total).toBe(0);
+    expect((await request(app).get("/api/v1/boxes")).body.total).toBe(0);
   });
 
   it("edits name and link but keeps the slug and click count", async () => {
@@ -188,7 +188,7 @@ describe("PATCH /api/admin/boxes/:id", () => {
     await prisma.box.update({ where: { id: box.id }, data: { clickCount: 12 } });
 
     const res = await agent
-      .patch(`/api/admin/boxes/${box.id}`)
+      .patch(`/api/v1/admin/boxes/${box.id}`)
       .send({ name: "  New Name ", websiteUrl: "https://new.example.com/" });
 
     expect(res.status).toBe(200);
@@ -210,7 +210,7 @@ describe("PATCH /api/admin/boxes/:id", () => {
   ])("returns 400 for %o and changes nothing", async (body) => {
     const box = await makeBox("PENDING");
 
-    const res = await agent.patch(`/api/admin/boxes/${box.id}`).send(body);
+    const res = await agent.patch(`/api/v1/admin/boxes/${box.id}`).send(body);
 
     expect(res.status).toBe(400);
     expect(res.body.message).toBe("Validation failed");
@@ -222,20 +222,20 @@ describe("PATCH /api/admin/boxes/:id", () => {
   });
 
   it("returns 404 for an unknown box", async () => {
-    const res = await agent.patch("/api/admin/boxes/does-not-exist").send({ status: "APPROVED" });
+    const res = await agent.patch("/api/v1/admin/boxes/does-not-exist").send({ status: "APPROVED" });
 
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ message: "Box not found" });
   });
 });
 
-describe("DELETE /api/admin/boxes/:id", () => {
+describe("DELETE /api/v1/admin/boxes/:id", () => {
   it("deletes the box, its clicks and its banner file", async () => {
     const box = await makeBox("APPROVED");
     await prisma.click.create({ data: { boxId: box.id, ipHash: "hash" } });
     const other = await makeBox("APPROVED");
 
-    const res = await agent.delete(`/api/admin/boxes/${box.id}`);
+    const res = await agent.delete(`/api/v1/admin/boxes/${box.id}`);
 
     expect(res.status).toBe(204);
     expect(await prisma.box.findUnique({ where: { id: box.id } })).toBeNull();
@@ -249,7 +249,7 @@ describe("DELETE /api/admin/boxes/:id", () => {
   it("still deletes the box when its banner file is already gone", async () => {
     const box = await makeBox("REJECTED", { file: false });
 
-    expect((await agent.delete(`/api/admin/boxes/${box.id}`)).status).toBe(204);
+    expect((await agent.delete(`/api/v1/admin/boxes/${box.id}`)).status).toBe(204);
     expect(await prisma.box.count()).toBe(0);
   });
 
@@ -259,15 +259,15 @@ describe("DELETE /api/admin/boxes/:id", () => {
       data: { name: "Twin", slug: "twin", websiteUrl: "https://twin.example.com", bannerPath: box.bannerPath },
     });
 
-    expect((await agent.delete(`/api/admin/boxes/${box.id}`)).status).toBe(204);
+    expect((await agent.delete(`/api/v1/admin/boxes/${box.id}`)).status).toBe(204);
     expect(bannerExists(twin.bannerPath)).toBe(true);
   });
 
   it("returns 404 for an unknown box, including a second delete", async () => {
     const box = await makeBox("PENDING");
-    await agent.delete(`/api/admin/boxes/${box.id}`).expect(204);
+    await agent.delete(`/api/v1/admin/boxes/${box.id}`).expect(204);
 
-    const res = await agent.delete(`/api/admin/boxes/${box.id}`);
+    const res = await agent.delete(`/api/v1/admin/boxes/${box.id}`);
 
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ message: "Box not found" });

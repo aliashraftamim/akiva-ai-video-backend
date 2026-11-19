@@ -39,7 +39,14 @@ export async function seedAdmin(prisma: PrismaClient, input: AdminSeedInput): Pr
       where: { id: current.id },
       data: {
         email,
-        ...(samePassword ? {} : { passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS) }),
+        // A new password signs out existing sessions and voids reset links (ADR-0010).
+        ...(samePassword
+          ? {}
+          : {
+              passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
+              sessionVersion: { increment: 1 },
+              resetTokens: { deleteMany: {} },
+            }),
       },
     });
     return { action: "updated", email };

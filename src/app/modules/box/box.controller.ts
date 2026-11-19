@@ -9,7 +9,7 @@ export const listBoxes: RequestHandler = async (req, res) => {
   res.json(await listPublicBoxes(query));
 };
 
-/** POST /api/boxes: runs after `uploadBanner`, so text fields are in req.body and the image in req.file. */
+/** POST /api/v1/boxes: runs after `uploadBanner`, so text fields are in req.body and the image in req.file. */
 export const submitBox: RequestHandler = async (req, res) => {
   const body: Record<string, unknown> = req.body ?? {};
 
@@ -27,7 +27,7 @@ export const submitBox: RequestHandler = async (req, res) => {
   res.status(201).json({ message: "Submitted for review." });
 };
 
-// Admin moderation (mounted under /api/admin/boxes, behind requireAdmin).
+// Admin moderation (mounted under /api/v1/admin/boxes, behind requireAdmin).
 
 export const listBoxesForAdmin: RequestHandler = async (req, res) => {
   res.json(await listAdminBoxes(listAdminBoxesQuerySchema.parse(req.query)));

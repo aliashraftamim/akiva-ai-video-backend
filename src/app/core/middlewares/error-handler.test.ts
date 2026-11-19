@@ -72,10 +72,10 @@ describe("errorHandler", () => {
 describe("notFound", () => {
   it("forwards a 404 HttpError naming the route", () => {
     const next = vi.fn();
-    notFound({ method: "GET", originalUrl: "/api/nope" } as Request, {} as Response, next);
+    notFound({ method: "GET", originalUrl: "/api/v1/nope" } as Request, {} as Response, next);
 
     const err = next.mock.calls[0]?.[0];
     expect(err).toBeInstanceOf(HttpError);
-    expect(err).toMatchObject({ status: 404, message: "Route not found: GET /api/nope" });
+    expect(err).toMatchObject({ status: 404, message: "Route not found: GET /api/v1/nope" });
   });
 });

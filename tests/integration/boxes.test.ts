@@ -31,7 +31,7 @@ const fixtures = [
 
 const approvedRanked = ["Runway", "Sora Studio", "Pika New", "Pika Old", "Kling 100% AI"];
 
-const list = (query: Record<string, string> = {}) => request(app).get("/api/boxes").query(query);
+const list = (query: Record<string, string> = {}) => request(app).get("/api/v1/boxes").query(query);
 const names = (res: request.Response) => (res.body.items as { name: string }[]).map((b) => b.name);
 
 beforeAll(async () => {
@@ -44,7 +44,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("GET /api/boxes", () => {
+describe("GET /api/v1/boxes", () => {
   it("returns approved boxes only, ranked by clicks then newest", async () => {
     const res = await list();
 

@@ -52,16 +52,30 @@ describe("seedAdmin", () => {
     expect(await bcrypt.compare(password, admins[0]!.passwordHash)).toBe(false);
   });
 
-  it("keeps a single admin when ADMIN_EMAIL changes", async () => {
+  it("signs out sessions and voids reset links when the password changes (ADR-0010)", async () => {
     await seedAdmin(prisma, { email, password });
     const { id } = await prisma.admin.findFirstOrThrow();
+    await prisma.passwordResetToken.create({
+      data: { adminId: id, tokenHash: "hash", expiresAt: new Date(Date.now() + 60_000) },
+    });
+
+    await seedAdmin(prisma, { email, password: "second-password-456" });
+
+    expect((await prisma.admin.findFirstOrThrow()).sessionVersion).toBe(1);
+    expect(await prisma.passwordResetToken.count()).toBe(0);
+  });
+
+  it("keeps a single admin when ADMIN_EMAIL changes", async () => {
+    await seedAdmin(prisma, { email, password });
+    const { id, sessionVersion } = await prisma.admin.findFirstOrThrow();
 
     const result = await seedAdmin(prisma, { email: "new-admin@apvid.test", password });
 
     expect(result).toEqual({ action: "updated", email: "new-admin@apvid.test" });
     const admins = await prisma.admin.findMany();
     expect(admins).toHaveLength(1);
-    expect(admins[0]).toMatchObject({ id, email: "new-admin@apvid.test" });
+    // Same password, so existing sessions stay valid.
+    expect(admins[0]).toMatchObject({ id, email: "new-admin@apvid.test", sessionVersion });
   });
 
   it("removes extra admin rows so only one login exists", async () => {

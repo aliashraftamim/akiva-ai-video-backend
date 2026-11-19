@@ -9,7 +9,7 @@ export const ARTICLE_EXCERPT_MAX = 500;
 export const ARTICLE_CONTENT_MAX = 200_000;
 export const SOURCE_URL_MAX = 2048;
 
-/** Query of GET /api/articles. */
+/** Query of GET /api/v1/articles. */
 export const listArticlesQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
@@ -60,12 +60,12 @@ const fields = {
   published: z.boolean().optional(),
 };
 
-/** Body of POST /api/admin/articles; unknown keys (e.g. slug, publishedAt) are rejected. */
+/** Body of POST /api/v1/admin/articles; unknown keys (e.g. slug, publishedAt) are rejected. */
 export const createArticleSchema = z.strictObject(fields);
 
 export type CreateArticleInput = z.infer<typeof createArticleSchema>;
 
-/** Body of PATCH /api/admin/articles/:id: any subset of the create fields, at least one. */
+/** Body of PATCH /api/v1/admin/articles/:id: any subset of the create fields, at least one. */
 export const updateArticleSchema = z
   .strictObject({ ...fields, title: title.optional(), content: content.optional() })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {

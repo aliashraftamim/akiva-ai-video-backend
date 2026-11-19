@@ -27,7 +27,7 @@ let ipCounter = 0;
 const nextIp = () => `198.51.100.${++ipCounter}`;
 
 const go = (id: string, ip: string, userAgent: string | null = BROWSER) => {
-  const req = request(app).get(`/api/go/${id}`).set("X-Forwarded-For", ip);
+  const req = request(app).get(`/api/v1/go/${id}`).set("X-Forwarded-For", ip);
   return userAgent === null ? req.unset("User-Agent") : req.set("User-Agent", userAgent);
 };
 
@@ -42,7 +42,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("GET /api/go/:id", () => {
+describe("GET /api/v1/go/:id", () => {
   it("redirects 302 to the website and counts the click", async () => {
     const box = await createBox();
     const res = await go(box.id, nextIp());
@@ -137,7 +137,7 @@ describe("GET /api/go/:id", () => {
   it("does not count HEAD requests", async () => {
     const box = await createBox();
     const res = await request(app)
-      .head(`/api/go/${box.id}`)
+      .head(`/api/v1/go/${box.id}`)
       .set("X-Forwarded-For", nextIp())
       .set("User-Agent", BROWSER);
 

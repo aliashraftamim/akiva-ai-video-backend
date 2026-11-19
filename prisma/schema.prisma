@@ -11,12 +11,29 @@ datasource db {
 }
 
 model Admin {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now())
+  id             String               @id @default(cuid())
+  email          String               @unique
+  passwordHash   String
+  /// Bumped on every password change; JWTs carrying an older value are rejected (ADR-0010).
+  sessionVersion Int                  @default(0)
+  createdAt      DateTime             @default(now())
+  resetTokens    PasswordResetToken[]
 
   @@map("admins")
+}
+
+/// One-time password reset link (ADR-0010). Deleted when used or replaced.
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  adminId   String
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the token sent by email; the raw token is never stored.
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@map("password_reset_tokens")
 }
 
 enum BoxStatus {
