@@ -52,7 +52,7 @@ model Box {
   tagline     String?   @db.VarChar(80)
   /// Optional short pitch shown on the card (plain text).
   description String?   @db.VarChar(200)
-  /// Relative to UPLOAD_DIR.
+  /// Storage key (relative to UPLOAD_DIR or the bucket).
   bannerPath  String
   status      BoxStatus @default(PENDING)
   /// Incremented only for verified clicks (ADR-0004).

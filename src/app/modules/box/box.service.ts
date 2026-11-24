@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
 import sharp from "sharp";
 import { Prisma, type BoxStatus } from "../../../generated/prisma/client.js";
-import { env } from "../../config/env.js";
 import { prisma } from "../../core/lib/prisma.js";
 import { createWithUniqueSlug, slugify } from "../../core/lib/slug.js";
+import { deleteFile, localFilePath, publicUrl, putFile, usesS3 } from "../../core/lib/storage.js";
 import { HttpError, validationError } from "../../core/middlewares/error-handler.js";
 import type { ListAdminBoxesQuery, ListBoxesQuery, UpdateBoxInput } from "./dto/box.dto.js";
 
@@ -26,8 +24,8 @@ export interface PublicBox {
   clickCount: number;
 }
 
-/** Root-relative URL of a banner served by the static `/uploads` route. */
-export const bannerUrl = (bannerPath: string) => `/uploads/${bannerPath.replace(/\\/g, "/").replace(/^\/+/, "")}`;
+/** URL of a stored banner: the S3 object URL, or `/uploads/...` when stored on disk. */
+export const bannerUrl = (bannerPath: string) => publicUrl(bannerPath);
 
 /** Columns behind a PublicBox; shared with the dashboard's top boxes. */
 export const publicBoxSelect = {
@@ -180,18 +178,14 @@ export async function updateBox(id: string, data: UpdateBoxInput): Promise<Admin
 }
 
 /**
- * Absolute path of a stored banner, or null when `bannerPath` would point outside
+ * Absolute path of a banner stored on disk, or null when `bannerPath` would point outside
  * UPLOAD_DIR (never delete files there, whatever the database says).
  */
-export function bannerFilePath(bannerPath: string): string | null {
-  const root = path.resolve(env.UPLOAD_DIR);
-  const file = path.resolve(root, bannerPath);
-  return file.startsWith(root + path.sep) ? file : null;
-}
+export const bannerFilePath = localFilePath;
 
 /**
- * Deletes a box (its clicks cascade) and then its banner file. The file stays if another
- * box still uses the same path; a missing file is not an error.
+ * Deletes a box (its clicks cascade) and then its banner (on S3 or disk). The file stays
+ * if another box still uses the same path; a missing file is not an error.
  */
 export async function deleteBox(id: string): Promise<void> {
   let bannerPath: string;
@@ -201,18 +195,18 @@ export async function deleteBox(id: string): Promise<void> {
     throw isNotFound(error) ? boxNotFound() : error;
   }
 
-  const file = bannerFilePath(bannerPath);
-  if (!file || (await prisma.box.count({ where: { bannerPath } })) > 0) return;
+  if (!usesS3() && !bannerFilePath(bannerPath)) return;
+  if ((await prisma.box.count({ where: { bannerPath } })) > 0) return;
   try {
-    await rm(file, { force: true });
+    await deleteFile(bannerPath);
   } catch (error) {
     // The row is already gone; an orphaned file is harmless, so do not fail the request.
-    console.error(`Could not remove banner ${file}`, error);
+    console.error(`Could not remove banner ${bannerPath}`, error);
   }
 }
 
 /**
- * Saves a contributor's box as PENDING with its banner in `<UPLOAD_DIR>/banners/`.
+ * Saves a contributor's box as PENDING with its banner under `banners/` (S3 or UPLOAD_DIR).
  * A taken slug gets a random suffix; the banner file is removed if the insert fails.
  */
 export async function createSubmission(input: {
@@ -225,9 +219,7 @@ export async function createSubmission(input: {
   const webp = await processBanner(input.banner);
 
   const bannerPath = `${BANNER_DIR}/${randomUUID()}.webp`;
-  const filePath = path.join(env.UPLOAD_DIR, bannerPath);
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, webp);
+  await putFile(bannerPath, webp, "image/webp");
 
   try {
     return await createWithUniqueSlug(toSlug(input.name), (slug) =>
@@ -245,7 +237,9 @@ export async function createSubmission(input: {
       }),
     );
   } catch (error) {
-    await rm(filePath, { force: true });
+    await deleteFile(bannerPath).catch((cleanupError: unknown) =>
+      console.error(`Could not remove banner ${bannerPath}`, cleanupError),
+    );
     throw error;
   }
 }

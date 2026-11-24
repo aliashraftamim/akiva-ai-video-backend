@@ -5,14 +5,13 @@
  * `npm run db:seed:demo`            create or update the demo boxes
  * `npm run db:seed:demo -- --reset` remove every demo box and its banner
  *
- * Demo boxes are the ones whose banner lives in `<UPLOAD_DIR>/demo/`; real boxes are never touched.
+ * Demo boxes are the ones whose banner lives under `demo/` (on S3 or in UPLOAD_DIR); real boxes are never touched.
  * Refuses to run when NODE_ENV is production.
  */
-import { mkdir, rm } from "node:fs/promises";
-import path from "node:path";
 import sharp from "sharp";
 import { env } from "../app/config/env.js";
 import { prisma } from "../app/core/lib/prisma.js";
+import { deleteFiles, putFile, usesS3 } from "../app/core/lib/storage.js";
 import type { BoxStatus } from "../generated/prisma/client.js";
 
 const DEMO_DIR = "demo";
@@ -103,8 +102,6 @@ async function seedDemo() {
   const statuses = (Object.keys(COUNTS) as BoxStatus[]).flatMap((status) =>
     Array.from({ length: COUNTS[status] }, () => status),
   );
-  await mkdir(path.join(env.UPLOAD_DIR, DEMO_DIR), { recursive: true });
-
   const now = Date.now();
   let index = 0;
   for (const status of statuses) {
@@ -118,9 +115,10 @@ async function seedDemo() {
     index++;
 
     const bannerPath = `${DEMO_DIR}/${slug}.webp`;
-    await sharp(Buffer.from(bannerSvg(name, tagline, hue)))
+    const banner = await sharp(Buffer.from(bannerSvg(name, tagline, hue)))
       .webp({ quality: 80 })
-      .toFile(path.join(env.UPLOAD_DIR, bannerPath));
+      .toBuffer();
+    await putFile(bannerPath, banner, "image/webp");
 
     const data = {
       name,
@@ -138,14 +136,14 @@ async function seedDemo() {
   const summary = Object.entries(COUNTS)
     .map(([status, count]) => `${count} ${status.toLowerCase()}`)
     .join(", ");
-  console.log(`Demo boxes ready: ${summary}. Banners in ${path.join(env.UPLOAD_DIR, DEMO_DIR)}`);
+  console.log(`Demo boxes ready: ${summary}. Banners in ${usesS3() ? "S3" : env.UPLOAD_DIR}/${DEMO_DIR}/`);
 }
 
 async function resetDemo() {
-  const { count } = await prisma.box.deleteMany({
-    where: { bannerPath: { startsWith: `${DEMO_DIR}/` } },
-  });
-  await rm(path.join(env.UPLOAD_DIR, DEMO_DIR), { recursive: true, force: true });
+  const where = { bannerPath: { startsWith: `${DEMO_DIR}/` } };
+  const banners = await prisma.box.findMany({ where, select: { bannerPath: true } });
+  const { count } = await prisma.box.deleteMany({ where });
+  await deleteFiles([...new Set(banners.flatMap((box) => (box.bannerPath ? [box.bannerPath] : [])))]);
   console.log(`Removed ${count} demo boxes and their banners.`);
 }
 

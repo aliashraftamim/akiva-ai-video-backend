@@ -8,7 +8,13 @@ const envFile = ".env.test";
 if (!existsSync(envFile)) {
   throw new Error(`${envFile} is missing. Copy .env.test.example to ${envFile} and fill it in.`);
 }
-const testEnv = { ...parseEnv(readFileSync(envFile, "utf8")), NODE_ENV: "test" } as Record<string, string>;
+// Uploads stay on disk (UPLOAD_DIR) in tests unless .env.test opts into S3; an empty
+// AWS_BUCKET also stops .env's bucket from leaking in.
+const testEnv = {
+  AWS_BUCKET: "",
+  ...parseEnv(readFileSync(envFile, "utf8")),
+  NODE_ENV: "test",
+} as Record<string, string>;
 Object.assign(process.env, testEnv);
 
 export default defineConfig({

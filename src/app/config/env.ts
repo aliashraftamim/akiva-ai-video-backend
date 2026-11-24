@@ -1,6 +1,11 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const optionalString = z
+  .string()
+  .optional()
+  .transform((value) => value?.trim() || undefined);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(5000),
@@ -18,6 +23,14 @@ const envSchema = z.object({
     ),
   UPLOAD_DIR: z.string().default("uploads"),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(5),
+  // S3 storage for uploads. With AWS_BUCKET set, banners go to S3 instead of UPLOAD_DIR.
+  // Empty values (e.g. `AWS_BUCKET=`) count as unset.
+  AWS_BUCKET: optionalString,
+  AWS_REGION: optionalString,
+  AWS_ACCESS_KEY_ID: optionalString,
+  AWS_SECRET_ACCESS_KEY: optionalString,
+  // Public base URL of the bucket (e.g. a CloudFront domain); defaults to the S3 endpoint.
+  AWS_PUBLIC_URL: optionalString.pipe(z.url().optional()).transform((value) => value?.replace(/\/+$/, "")),
   // HMAC key for click IP hashes (ADR-0004); changing it starts a fresh 24h dedupe window.
   CLICK_IP_SALT: z.string().min(32),
   // Public frontend origin, used to build links in emails (password reset, ADR-0010).
@@ -41,7 +54,12 @@ const envSchema = z.object({
   ADMIN_PASSWORD: z.string().optional(),
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema
+  .refine((value) => !value.AWS_BUCKET || value.AWS_REGION, {
+    path: ["AWS_REGION"],
+    message: "AWS_REGION is required when AWS_BUCKET is set",
+  })
+  .safeParse(process.env);
 
 if (!parsed.success) {
   console.error("Invalid environment variables:", z.flattenError(parsed.error).fieldErrors);
