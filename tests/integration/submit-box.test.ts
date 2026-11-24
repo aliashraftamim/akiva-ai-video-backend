@@ -19,13 +19,25 @@ const nextIp = () => `198.51.100.${++ipCounter}`;
 
 let png: Buffer;
 
-type Fields = { name?: string; websiteUrl?: string; website?: string; tagline?: string; description?: string };
+type Fields = {
+  name?: string;
+  websiteUrl?: string;
+  website?: string;
+  tagline?: string;
+  description?: string;
+  accentColor?: string;
+  /** Sent as repeated multipart fields, like the frontend does. */
+  highlights?: string[];
+  ctaLabel?: string;
+};
 type File = { buffer: Buffer; filename: string; contentType: string } | null;
 
 function submit(fields: Fields = {}, file?: File, ip = nextIp()) {
   const req = request(app).post("/api/v1/boxes").set("X-Forwarded-For", ip);
   const values = { name: "Frameforge", websiteUrl: "https://frameforge.ai", ...fields };
-  for (const [key, value] of Object.entries(values)) if (value !== undefined) req.field(key, value);
+  for (const [key, value] of Object.entries(values)) {
+    for (const item of Array.isArray(value) ? value : [value]) if (item !== undefined) req.field(key, item);
+  }
   const banner = file === undefined ? { buffer: png, filename: "banner.png", contentType: "image/png" } : file;
   if (banner) req.attach("banner", banner.buffer, { filename: banner.filename, contentType: banner.contentType });
   return req;
@@ -79,6 +91,37 @@ describe("POST /api/v1/boxes", () => {
       ["Videos in seconds", "Prompt in, clip out."],
       [null, null],
     ]);
+  });
+
+  it("saves the card style: colour, highlights and button text", async () => {
+    await submit({
+      name: "Styled",
+      accentColor: "emerald",
+      highlights: [" 4K export ", "", "Free trial"],
+      ctaLabel: " Try free ",
+    });
+    await submit({ name: "One Highlight", highlights: ["Only one"] });
+    await submit({ name: "Plain" });
+
+    const boxes = await prisma.box.findMany({ orderBy: { createdAt: "asc" } });
+    expect(boxes.map((b) => [b.accentColor, b.highlights, b.ctaLabel])).toEqual([
+      ["emerald", ["4K export", "Free trial"], "Try free"],
+      [null, ["Only one"], null],
+      [null, [], null],
+    ]);
+  });
+
+  it.each([
+    ["accentColor", { accentColor: "neon" }],
+    ["highlights", { highlights: ["a", "b", "c", "d"] }],
+    ["highlights", { highlights: ["x".repeat(41)] }],
+    ["ctaLabel", { ctaLabel: "x".repeat(25) }],
+  ])("returns 400 for an invalid %s", async (field, fields) => {
+    const res = await submit(fields);
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.fieldErrors[field]).toEqual([expect.any(String)]);
+    expect(await prisma.box.count()).toBe(0);
   });
 
   it("returns 400 for a tagline over the limit", async () => {

@@ -124,6 +124,19 @@ describe("submitBoxSchema", () => {
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual([field]);
   });
+
+  it("accepts the card style; one highlight may come as a plain string", () => {
+    const base = { name: "A", websiteUrl: "https://example.com" };
+    expect(submitBoxSchema.parse({ ...base, accentColor: "violet", highlights: "4K", ctaLabel: "Go" })).toMatchObject({
+      accentColor: "violet",
+      highlights: ["4K"],
+      ctaLabel: "Go",
+    });
+    expect(submitBoxSchema.parse({ ...base, accentColor: "", highlights: ["  ", ""] })).toMatchObject({
+      accentColor: null,
+      highlights: [],
+    });
+  });
 });
 
 describe("listBoxesQuerySchema", () => {

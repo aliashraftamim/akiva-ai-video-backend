@@ -125,9 +125,12 @@ describe("GET /api/v1/admin/stats", () => {
       Array.from({ length: TOP_BOXES_LIMIT }, (_, i) => `Approved ${12 - i}`),
     );
     expect(Object.keys(topBoxes[0]!).sort()).toEqual([
+      "accentColor",
       "bannerUrl",
       "clickCount",
+      "ctaLabel",
       "description",
+      "highlights",
       "id",
       "name",
       "slug",

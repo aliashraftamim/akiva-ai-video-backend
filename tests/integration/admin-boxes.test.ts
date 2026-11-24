@@ -97,6 +97,9 @@ describe("GET /api/v1/admin/boxes", () => {
       slug: pending.slug,
       tagline: null,
       description: null,
+      accentColor: null,
+      highlights: [],
+      ctaLabel: null,
       bannerUrl: `/uploads/${pending.bannerPath}`,
       clickCount: 0,
       websiteUrl: pending.websiteUrl,
@@ -215,6 +218,22 @@ describe("PATCH /api/v1/admin/boxes/:id", () => {
     const cleared = await agent.patch(`/api/v1/admin/boxes/${box.id}`).send({ tagline: null, description: "" });
     expect(cleared.status).toBe(200);
     expect(cleared.body).toMatchObject({ tagline: null, description: null });
+  });
+
+  it("sets and clears the card style", async () => {
+    const box = await makeBox("APPROVED");
+
+    const set = await agent
+      .patch(`/api/v1/admin/boxes/${box.id}`)
+      .send({ accentColor: "rose", highlights: ["Free trial"], ctaLabel: "Try it" });
+    expect(set.status).toBe(200);
+    expect(set.body).toMatchObject({ accentColor: "rose", highlights: ["Free trial"], ctaLabel: "Try it" });
+
+    const cleared = await agent
+      .patch(`/api/v1/admin/boxes/${box.id}`)
+      .send({ accentColor: "", highlights: [], ctaLabel: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body).toMatchObject({ accentColor: null, highlights: [], ctaLabel: null });
   });
 
   it.each([

@@ -20,6 +20,12 @@ export interface PublicBox {
   /** Owner-written, plain text; null when not given. */
   tagline: string | null;
   description: string | null;
+  /** Preset card colour name (BOX_ACCENT_COLORS); null = default style. */
+  accentColor: string | null;
+  /** Up to 3 short selling points (plain text). */
+  highlights: string[];
+  /** Button label; null = the frontend's default. */
+  ctaLabel: string | null;
   bannerUrl: string;
   clickCount: number;
 }
@@ -34,6 +40,9 @@ export const publicBoxSelect = {
   slug: true,
   tagline: true,
   description: true,
+  accentColor: true,
+  highlights: true,
+  ctaLabel: true,
   bannerPath: true,
   clickCount: true,
 } satisfies Prisma.BoxSelect;
@@ -44,6 +53,9 @@ export const toPublicBox = (box: Prisma.BoxGetPayload<{ select: typeof publicBox
   slug: box.slug,
   tagline: box.tagline,
   description: box.description,
+  accentColor: box.accentColor,
+  highlights: box.highlights,
+  ctaLabel: box.ctaLabel,
   bannerUrl: bannerUrl(box.bannerPath),
   clickCount: box.clickCount,
 });
@@ -214,6 +226,9 @@ export async function createSubmission(input: {
   websiteUrl: string;
   tagline?: string | null;
   description?: string | null;
+  accentColor?: string | null;
+  highlights?: string[];
+  ctaLabel?: string | null;
   banner: Buffer;
 }) {
   const webp = await processBanner(input.banner);
@@ -230,6 +245,9 @@ export async function createSubmission(input: {
           websiteUrl: input.websiteUrl,
           tagline: input.tagline ?? null,
           description: input.description ?? null,
+          accentColor: input.accentColor ?? null,
+          highlights: input.highlights ?? [],
+          ctaLabel: input.ctaLabel ?? null,
           bannerPath,
           status: "PENDING",
         },

@@ -52,6 +52,12 @@ model Box {
   tagline     String?   @db.VarChar(80)
   /// Optional short pitch shown on the card (plain text).
   description String?   @db.VarChar(200)
+  /// Card colour picked by the owner: one of BOX_ACCENT_COLORS in box.dto.ts; null = default.
+  accentColor String?   @db.VarChar(16)
+  /// Up to 3 short selling points shown on the card (plain text).
+  highlights  String[]  @default([])
+  /// Custom label for the card's button (e.g. "Try free"); null = "Visit site".
+  ctaLabel    String?   @db.VarChar(24)
   /// Storage key (relative to UPLOAD_DIR or the bucket).
   bannerPath  String
   status      BoxStatus @default(PENDING)
