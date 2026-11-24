@@ -41,10 +41,30 @@ const websiteUrl = z
     }),
   );
 
+export const BOX_TAGLINE_MAX = 80;
+export const BOX_DESCRIPTION_MAX = 200;
+
+/**
+ * Optional owner-written text. Whitespace runs (including newlines) collapse to one space,
+ * since the card shows it as a single paragraph; blank means "none" (null).
+ */
+const optionalText = (max: number, label: string) =>
+  z
+    .string()
+    .transform((value) => value.replace(/\s+/g, " ").trim())
+    .pipe(z.string().max(max, `Keep the ${label} under ${max} characters.`))
+    .transform((value) => value || null)
+    .nullable();
+
+const tagline = optionalText(BOX_TAGLINE_MAX, "tagline");
+const description = optionalText(BOX_DESCRIPTION_MAX, "description");
+
 /** Text fields of POST /api/v1/boxes (multipart); the banner file is checked separately. */
 export const submitBoxSchema = z.object({
   name: boxName,
   websiteUrl,
+  tagline: tagline.optional(),
+  description: description.optional(),
   /** Honeypot: hidden from people, so a real visitor leaves it empty. */
   website: z.string().optional(),
 });
@@ -64,17 +84,20 @@ export const listAdminBoxesQuerySchema = z.object({
 export type ListAdminBoxesQuery = z.infer<typeof listAdminBoxesQuerySchema>;
 
 /**
- * Body of PATCH /api/v1/admin/boxes/:id. Same rules as a submission for name and link;
- * unknown keys (e.g. clickCount, slug) are rejected so they cannot be set by accident.
+ * Body of PATCH /api/v1/admin/boxes/:id. Same rules as a submission for each field; `null`
+ * or "" clears tagline/description. Unknown keys (e.g. clickCount, slug) are rejected so
+ * they cannot be set by accident.
  */
 export const updateBoxSchema = z
   .strictObject({
     status: boxStatusSchema.optional(),
     name: boxName.optional(),
     websiteUrl: websiteUrl.optional(),
+    tagline: tagline.optional(),
+    description: description.optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    error: "Send at least one of status, name or websiteUrl.",
+    error: "Send at least one of status, name, websiteUrl, tagline or description.",
   });
 
 export type UpdateBoxInput = z.infer<typeof updateBoxSchema>;

@@ -125,6 +125,8 @@ async function seedDemo() {
     const data = {
       name,
       websiteUrl: `https://${toSlug(name)}.example`,
+      // Every other box gets a tagline so the directory shows both kinds of card.
+      tagline: index % 2 === 0 ? tagline : null,
       bannerPath,
       status,
       clickCount,

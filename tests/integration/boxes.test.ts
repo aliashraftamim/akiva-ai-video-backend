@@ -67,7 +67,15 @@ describe("GET /api/v1/boxes", () => {
     const { id } = await prisma.box.findUniqueOrThrow({ where: { slug: runway.slug } });
 
     expect(res.body.items).toEqual([
-      { id, name: "Runway", slug: runway.slug, bannerUrl: `/uploads/${runway.bannerPath}`, clickCount: 100 },
+      {
+        id,
+        name: "Runway",
+        slug: runway.slug,
+        tagline: null,
+        description: null,
+        bannerUrl: `/uploads/${runway.bannerPath}`,
+        clickCount: 100,
+      },
     ]);
   });
 

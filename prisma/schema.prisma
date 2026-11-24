@@ -43,19 +43,23 @@ enum BoxStatus {
 }
 
 model Box {
-  id         String    @id @default(cuid())
-  name       String    @db.VarChar(80)
-  slug       String    @unique
+  id          String    @id @default(cuid())
+  name        String    @db.VarChar(80)
+  slug        String    @unique
   /// http/https only, validated in the API layer.
-  websiteUrl String
+  websiteUrl  String
+  /// Optional one-liner the owner writes to attract attention (plain text).
+  tagline     String?   @db.VarChar(80)
+  /// Optional short pitch shown on the card (plain text).
+  description String?   @db.VarChar(200)
   /// Relative to UPLOAD_DIR.
-  bannerPath String
-  status     BoxStatus @default(PENDING)
+  bannerPath  String
+  status      BoxStatus @default(PENDING)
   /// Incremented only for verified clicks (ADR-0004).
-  clickCount Int       @default(0)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  clicks     Click[]
+  clickCount  Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  clicks      Click[]
 
   // Public ranked list: approved boxes by clicks, then newest.
   @@index([status, clickCount(sort: Desc), createdAt(sort: Desc)])

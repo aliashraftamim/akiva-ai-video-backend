@@ -23,7 +23,8 @@ export const submitBox: RequestHandler = async (req, res) => {
   if (!req.file) fieldErrors.banner = ["Upload a banner image."];
   if (!parsed.success || !req.file) throw validationError(fieldErrors);
 
-  await createSubmission({ name: parsed.data.name, websiteUrl: parsed.data.websiteUrl, banner: req.file.buffer });
+  const { name, websiteUrl, tagline, description } = parsed.data;
+  await createSubmission({ name, websiteUrl, tagline, description, banner: req.file.buffer });
   res.status(201).json({ message: "Submitted for review." });
 };
 

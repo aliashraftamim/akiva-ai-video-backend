@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOX_DESCRIPTION_MAX,
   BOX_NAME_MAX,
+  BOX_TAGLINE_MAX,
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
   listAdminBoxesQuerySchema,
@@ -32,8 +34,19 @@ describe("updateBoxSchema", () => {
     [{ websiteUrl: "example.com" }],
     [{ clickCount: 999 }],
     [{ status: "APPROVED", slug: "taken" }],
+    [{ tagline: "x".repeat(BOX_TAGLINE_MAX + 1) }],
+    [{ description: 42 }],
   ])("rejects %o", (body) => {
     expect(updateBoxSchema.safeParse(body).success).toBe(false);
+  });
+
+  it.each([
+    [{ tagline: "  Make   videos\nfast " }, { tagline: "Make videos fast" }],
+    [{ tagline: "" }, { tagline: null }],
+    [{ description: null }, { description: null }],
+    [{ description: "   " }, { description: null }],
+  ])("normalizes or clears %o", (body, expected) => {
+    expect(updateBoxSchema.parse(body)).toEqual(expected);
   });
 });
 
@@ -90,6 +103,26 @@ describe("submitBoxSchema", () => {
 
   it.each([[""], ["   "], ["x".repeat(BOX_NAME_MAX + 1)]])("rejects the name %j", (name) => {
     expect(submitBoxSchema.safeParse({ name, websiteUrl: "https://example.com" }).success).toBe(false);
+  });
+
+  it("accepts an optional tagline and description, blank meaning none", () => {
+    expect(
+      submitBoxSchema.parse({
+        name: "A",
+        websiteUrl: "https://example.com",
+        tagline: " Cinematic AI video ",
+        description: "",
+      }),
+    ).toEqual({ name: "A", websiteUrl: "https://example.com", tagline: "Cinematic AI video", description: null });
+  });
+
+  it.each([
+    ["tagline", "x".repeat(BOX_TAGLINE_MAX + 1)],
+    ["description", "x".repeat(BOX_DESCRIPTION_MAX + 1)],
+  ])("rejects a %s over the limit", (field, value) => {
+    const result = submitBoxSchema.safeParse({ name: "A", websiteUrl: "https://example.com", [field]: value });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual([field]);
   });
 });
 

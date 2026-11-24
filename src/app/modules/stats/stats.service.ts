@@ -1,5 +1,5 @@
 import { prisma } from "../../core/lib/prisma.js";
-import { toPublicBox, type PublicBox } from "../box/box.service.js";
+import { publicBoxSelect, toPublicBox, type PublicBox } from "../box/box.service.js";
 
 /** How many boxes `topBoxes` returns. */
 export const TOP_BOXES_LIMIT = 10;
@@ -55,7 +55,7 @@ export async function getAdminStats(now = new Date()): Promise<AdminStats> {
       where: { status: "APPROVED" },
       orderBy: [{ clickCount: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       take: TOP_BOXES_LIMIT,
-      select: { id: true, name: true, slug: true, bannerPath: true, clickCount: true },
+      select: publicBoxSelect,
     }),
     // Prisma stores DateTime as UTC `timestamp(3)`, so to_char gives the UTC day directly.
     prisma.$queryRaw<{ day: string; count: number }[]>`

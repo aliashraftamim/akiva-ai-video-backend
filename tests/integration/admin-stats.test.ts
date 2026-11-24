@@ -124,7 +124,15 @@ describe("GET /api/v1/admin/stats", () => {
     expect(topBoxes.map((b) => b.name)).toEqual(
       Array.from({ length: TOP_BOXES_LIMIT }, (_, i) => `Approved ${12 - i}`),
     );
-    expect(Object.keys(topBoxes[0]!).sort()).toEqual(["bannerUrl", "clickCount", "id", "name", "slug"]);
+    expect(Object.keys(topBoxes[0]!).sort()).toEqual([
+      "bannerUrl",
+      "clickCount",
+      "description",
+      "id",
+      "name",
+      "slug",
+      "tagline",
+    ]);
     expect(topBoxes[0]).toMatchObject({ clickCount: 120, bannerUrl: "/uploads/banners/stats-12.webp" });
   });
 

@@ -19,6 +19,9 @@ export interface PublicBox {
   id: string;
   name: string;
   slug: string;
+  /** Owner-written, plain text; null when not given. */
+  tagline: string | null;
+  description: string | null;
   bannerUrl: string;
   clickCount: number;
 }
@@ -26,16 +29,23 @@ export interface PublicBox {
 /** Root-relative URL of a banner served by the static `/uploads` route. */
 export const bannerUrl = (bannerPath: string) => `/uploads/${bannerPath.replace(/\\/g, "/").replace(/^\/+/, "")}`;
 
-export const toPublicBox = (box: {
-  id: string;
-  name: string;
-  slug: string;
-  bannerPath: string;
-  clickCount: number;
-}): PublicBox => ({
+/** Columns behind a PublicBox; shared with the dashboard's top boxes. */
+export const publicBoxSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  tagline: true,
+  description: true,
+  bannerPath: true,
+  clickCount: true,
+} satisfies Prisma.BoxSelect;
+
+export const toPublicBox = (box: Prisma.BoxGetPayload<{ select: typeof publicBoxSelect }>): PublicBox => ({
   id: box.id,
   name: box.name,
   slug: box.slug,
+  tagline: box.tagline,
+  description: box.description,
   bannerUrl: bannerUrl(box.bannerPath),
   clickCount: box.clickCount,
 });
@@ -59,7 +69,7 @@ export async function listPublicBoxes({ page, pageSize, q }: ListBoxesQuery) {
       orderBy: [{ clickCount: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
-      select: { id: true, name: true, slug: true, bannerPath: true, clickCount: true },
+      select: publicBoxSelect,
     }),
     prisma.box.count({ where }),
   ]);
@@ -106,11 +116,7 @@ export interface AdminBox extends PublicBox {
 }
 
 const adminBoxSelect = {
-  id: true,
-  name: true,
-  slug: true,
-  bannerPath: true,
-  clickCount: true,
+  ...publicBoxSelect,
   websiteUrl: true,
   status: true,
   createdAt: true,
@@ -209,7 +215,13 @@ export async function deleteBox(id: string): Promise<void> {
  * Saves a contributor's box as PENDING with its banner in `<UPLOAD_DIR>/banners/`.
  * A taken slug gets a random suffix; the banner file is removed if the insert fails.
  */
-export async function createSubmission(input: { name: string; websiteUrl: string; banner: Buffer }) {
+export async function createSubmission(input: {
+  name: string;
+  websiteUrl: string;
+  tagline?: string | null;
+  description?: string | null;
+  banner: Buffer;
+}) {
   const webp = await processBanner(input.banner);
 
   const bannerPath = `${BANNER_DIR}/${randomUUID()}.webp`;
@@ -220,7 +232,15 @@ export async function createSubmission(input: { name: string; websiteUrl: string
   try {
     return await createWithUniqueSlug(toSlug(input.name), (slug) =>
       prisma.box.create({
-        data: { name: input.name, slug, websiteUrl: input.websiteUrl, bannerPath, status: "PENDING" },
+        data: {
+          name: input.name,
+          slug,
+          websiteUrl: input.websiteUrl,
+          tagline: input.tagline ?? null,
+          description: input.description ?? null,
+          bannerPath,
+          status: "PENDING",
+        },
         select: { id: true, slug: true, status: true },
       }),
     );

@@ -19,7 +19,7 @@ const nextIp = () => `198.51.100.${++ipCounter}`;
 
 let png: Buffer;
 
-type Fields = { name?: string; websiteUrl?: string; website?: string };
+type Fields = { name?: string; websiteUrl?: string; website?: string; tagline?: string; description?: string };
 type File = { buffer: Buffer; filename: string; contentType: string } | null;
 
 function submit(fields: Fields = {}, file?: File, ip = nextIp()) {
@@ -68,6 +68,25 @@ describe("POST /api/v1/boxes", () => {
     // Read into a buffer: sharp(path) keeps the file open on Windows, so the cleanup rm fails with EBUSY.
     const meta = await sharp(await readFile(path.join(env.UPLOAD_DIR, box.bannerPath))).metadata();
     expect(meta).toMatchObject({ format: "webp", width: BANNER_WIDTH, height: BANNER_HEIGHT });
+  });
+
+  it("saves the optional tagline and description, and null when left out", async () => {
+    await submit({ name: "With Text", tagline: " Videos in seconds ", description: "Prompt in,\nclip out." });
+    await submit({ name: "Without Text" });
+
+    const boxes = await prisma.box.findMany({ orderBy: { createdAt: "asc" } });
+    expect(boxes.map((b) => [b.tagline, b.description])).toEqual([
+      ["Videos in seconds", "Prompt in, clip out."],
+      [null, null],
+    ]);
+  });
+
+  it("returns 400 for a tagline over the limit", async () => {
+    const res = await submit({ tagline: "x".repeat(81) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.fieldErrors.tagline).toEqual([expect.any(String)]);
+    expect(await prisma.box.count()).toBe(0);
   });
 
   it("does not show the submission in the public list", async () => {

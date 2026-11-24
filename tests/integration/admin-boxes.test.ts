@@ -95,6 +95,8 @@ describe("GET /api/v1/admin/boxes", () => {
       id: pending.id,
       name: pending.name,
       slug: pending.slug,
+      tagline: null,
+      description: null,
       bannerUrl: `/uploads/${pending.bannerPath}`,
       clickCount: 0,
       websiteUrl: pending.websiteUrl,
@@ -199,6 +201,20 @@ describe("PATCH /api/v1/admin/boxes/:id", () => {
       clickCount: 12,
       status: "APPROVED",
     });
+  });
+
+  it("sets and clears the tagline and description", async () => {
+    const box = await makeBox("APPROVED");
+
+    const set = await agent
+      .patch(`/api/v1/admin/boxes/${box.id}`)
+      .send({ tagline: " Fast AI clips ", description: "Turns a prompt into a video." });
+    expect(set.status).toBe(200);
+    expect(set.body).toMatchObject({ tagline: "Fast AI clips", description: "Turns a prompt into a video." });
+
+    const cleared = await agent.patch(`/api/v1/admin/boxes/${box.id}`).send({ tagline: null, description: "" });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body).toMatchObject({ tagline: null, description: null });
   });
 
   it.each([
